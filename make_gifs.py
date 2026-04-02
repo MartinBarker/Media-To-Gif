@@ -76,8 +76,13 @@ def get_movie_by_slug(slug, movies):
 def striptags(data):
     #  I'm a bad person, don't ever do this.
     #  Only okay, because of how basic the tags are.
-    p = re.compile(r'<.*?>')
-    return p.sub('', data)
+    # Remove ASS/SSA override tags like {\an8}, {\pos(x,y)}, etc.
+    data = re.sub(r'\{\\[^}]*\}', '', data)
+    # Remove HTML-style tags
+    data = re.sub(r'<.*?>', '', data)
+    # Replace newlines with spaces (multi-line subtitles)
+    data = re.sub(r'\s*\n\s*', ' ', data)
+    return data.strip()
 
 def sanitize_text(text):
     """Sanitize text to remove malformed characters and encoding issues."""
@@ -89,6 +94,26 @@ def sanitize_text(text):
         text = text.encode('latin-1', errors='ignore').decode('utf-8', errors='ignore')
     except:
         pass
+    # Remove ASS/SSA override tags like {\an8}, {\pos(x,y)}, etc.
+    text = re.sub(r'\{\\[^}]*\}', '', text)
+    # Replace Greek/Cyrillic lookalike characters with their ASCII equivalents
+    # These are common in poorly-encoded subtitle files
+    _homoglyph_map = {
+        '\u0391': 'A', '\u0392': 'B', '\u0395': 'E', '\u0396': 'Z',
+        '\u0397': 'H', '\u0399': 'I', '\u039A': 'K', '\u039C': 'M',
+        '\u039D': 'N', '\u039F': 'O', '\u03A1': 'P', '\u03A4': 'T',
+        '\u03A5': 'Y', '\u03A7': 'X',
+        '\u03B1': 'a', '\u03B5': 'e', '\u03B9': 'i', '\u03BA': 'k',
+        '\u03BF': 'o', '\u03C1': 'p', '\u03C5': 'u', '\u03C7': 'x',
+        '\u0410': 'A', '\u0412': 'B', '\u0415': 'E', '\u041D': 'H',
+        '\u041E': 'O', '\u0420': 'P', '\u0421': 'C', '\u0422': 'T',
+        '\u0425': 'X', '\u041C': 'M', '\u041A': 'K',
+        '\u0430': 'a', '\u0435': 'e', '\u043E': 'o', '\u0440': 'p',
+        '\u0441': 'c', '\u0443': 'y', '\u0445': 'x',
+        '\u2018': "'", '\u2019': "'", '\u201C': '"', '\u201D': '"',
+        '\u2013': '-', '\u2014': '-', '\u2026': '...',
+    }
+    text = ''.join(_homoglyph_map.get(ch, ch) for ch in text)
     # Remove non-printable characters except newlines and tabs
     # Keep only printable ASCII and common Unicode characters
     sanitized = ''.join(char for char in text if char.isprintable() or char in '\n\t')
@@ -860,6 +885,9 @@ def generate_filename(movie_path, start_time, end_time, quote):
 
 
 def create_gif(movie_path, start_time, end_time, quote, filename, font, max_filesize, debug, no_hdr=False, boost_colors=0, boost_frame_colors=0, subtitle_color="white", quotes=True, subtitle_size=None, save_json=False, gif_metadata=None, output_dir=None, text_border=2, uppercase=False, italicize=False, text_padding=5, bottom_padding=None):
+    # Sanitize quote text before rendering onto GIF frames
+    if quote:
+        quote = sanitize_text(quote)
     images = []
     duration = end_time - start_time
     

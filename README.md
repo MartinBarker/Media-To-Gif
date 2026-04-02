@@ -1,3 +1,16 @@
+
+# new setup instructions:
+clone repo
+python3 -m venv venv
+pip install -r requirements.txt
+cd giphy_upload_bot
+run 'npm i'
+create .env file in root of repo
+add vars
+
+- upload to giphy
+- tag each gif (20 tags, 250chars limit)
+_____________
 # Media-To-Gif
 
 This script takes a movie file and subtitles file as input. It processes the movie to generate GIFs every 5 seconds. If a 5-second interval includes a quote, it generates a GIF of that full quote instead and overlays subtitles onto the GIF. The script downsamples, resizes, changes colors, and adjusts the framerate of the GIF to make it as close to 4MB as possible. The GIF is saved with a filename formatted as `${mediaName}-Start[${startTime}]-End[${endTime}]-Quote[${quote}].gif`, where the variables are:
