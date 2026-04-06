@@ -46,6 +46,40 @@ The script requires `ffmpeg` to be installed on your system. Follow the instruct
 2. Extract the downloaded archive to a folder.
 3. Add the `bin` folder from the extracted archive to your system's PATH environment variable.
 
+### Installing Ollama (for AI GIF descriptions)
+
+The `generate_gifs.sh` script uses [Ollama](https://ollama.com/) with the **llava** vision model to generate AI descriptions for GIFs. If you don't need AI descriptions, you can skip this by passing `--skip-descriptions` to the script.
+
+#### Linux / WSL2
+1. Install Ollama:
+    ```sh
+    curl -fsSL https://ollama.com/install.sh | sh
+    ```
+2. Start the Ollama server (keep this running in a separate terminal):
+    ```sh
+    ollama serve
+    ```
+3. Pull the llava vision model:
+    ```sh
+    ollama pull llava
+    ```
+
+#### macOS
+1. Download and install Ollama from https://ollama.com/download
+2. Launch the Ollama app (it runs the server automatically)
+3. Pull the llava model:
+    ```sh
+    ollama pull llava
+    ```
+
+#### Windows
+1. Download and install Ollama from https://ollama.com/download
+2. Launch the Ollama app
+3. Pull the llava model:
+    ```sh
+    ollama pull llava
+    ```
+
 ### Setting up a Python Virtual Environment
 
 #### macOS/Linux

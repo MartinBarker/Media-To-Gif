@@ -1022,13 +1022,43 @@ async function main() {
 
           console.log('Upload sequence finished (minimum wait elapsed and completion detected or grace period expired).');
           
-          // After uploads, wait 15 minutes with status every minute, then prompt user to continue
-          const waitMinutes = 15;
-          for (let m = waitMinutes; m > 0; m--) {
-            console.log(`Waiting for cooldown: ${m} minute(s) remaining before prompt...`);
-            await page.waitForTimeout(60_000);
+          // After uploads, wait up to 15 minutes but check every 5 seconds for "Open Channel" button
+          const COOLDOWN_MS = 15 * 60 * 1000;
+          const POLL_INTERVAL_MS = 5_000;
+          const cooldownStart = Date.now();
+          let cooldownSkipped = false;
+          let lastMinuteLogged = Math.ceil(COOLDOWN_MS / 60_000);
+
+          while (Date.now() - cooldownStart < COOLDOWN_MS) {
+            // Log remaining time once per minute
+            const elapsedMs = Date.now() - cooldownStart;
+            const remainingMinutes = Math.ceil((COOLDOWN_MS - elapsedMs) / 60_000);
+            if (remainingMinutes < lastMinuteLogged) {
+              lastMinuteLogged = remainingMinutes;
+              console.log(`Waiting for cooldown: ${remainingMinutes} minute(s) remaining before prompt...`);
+            }
+
+            // Check if "Open Channel" button is visible and clickable
+            const openChannelVisible = await page.evaluate(() => {
+              const link = document.querySelector('a.GradientBlock-sc-mtbfu0.GradientButton-sc-o939k5.Button-sc-fko3q9[href*="channel"]');
+              if (!link) return false;
+              const rect = link.getBoundingClientRect();
+              return rect.width > 0 && rect.height > 0;
+            }).catch(() => false);
+
+            if (openChannelVisible) {
+              console.log('"Open Channel" button detected during cooldown — skipping remaining wait.');
+              cooldownSkipped = true;
+              break;
+            }
+
+            await page.waitForTimeout(POLL_INTERVAL_MS);
           }
-          console.log(`Cooldown complete. ${batchStart + gifFiles.length < allGifFiles.length ? 'Proceeding to next batch.' : 'Proceeding to next folder.'}`);
+
+          if (!cooldownSkipped) {
+            console.log('Cooldown complete (15 minutes elapsed).');
+          }
+          console.log(`${batchStart + gifFiles.length < allGifFiles.length ? 'Proceeding to next batch.' : 'Proceeding to next folder.'}`);
 
           // Mark this batch as uploaded in gifs_metadata.json
           try {

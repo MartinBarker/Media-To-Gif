@@ -17,6 +17,7 @@ import os
 import json
 import base64
 import argparse
+import time
 import requests
 from PIL import Image
 import io
@@ -74,20 +75,31 @@ Respond with ONLY the description, nothing else."""
         }
     }
     
-    try:
-        response = requests.post(OLLAMA_API_URL, json=payload, timeout=120)
-        response.raise_for_status()
-        result = response.json()
-        description = result.get('response', '').strip()
-        # Clean up the description - remove quotes if present
-        description = description.strip('"\'')
-        return description
-    except requests.exceptions.ConnectionError:
-        print("Error: Cannot connect to Ollama. Make sure Ollama is running (ollama serve)")
-        return None
-    except Exception as e:
-        print(f"Error getting description from Ollama: {e}")
-        return None
+    max_retries = 3
+    for attempt in range(1, max_retries + 1):
+        try:
+            response = requests.post(OLLAMA_API_URL, json=payload, timeout=120)
+            response.raise_for_status()
+            result = response.json()
+            description = result.get('response', '').strip()
+            # Clean up the description - remove quotes if present
+            description = description.strip('"\'')
+            return description
+        except requests.exceptions.ConnectionError:
+            print("Error: Cannot connect to Ollama. Make sure Ollama is running (ollama serve)")
+            return None
+        except requests.exceptions.HTTPError as e:
+            if response.status_code >= 500 and attempt < max_retries:
+                wait = attempt * 5
+                print(f"    Ollama server error (attempt {attempt}/{max_retries}), retrying in {wait}s...")
+                time.sleep(wait)
+                continue
+            print(f"Error getting description from Ollama: {e}")
+            return None
+        except Exception as e:
+            print(f"Error getting description from Ollama: {e}")
+            return None
+    return None
 
 def check_ollama_available(model="llava"):
     """Check if Ollama is running and the model is available."""

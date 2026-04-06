@@ -6,6 +6,7 @@
 *.pyc
 .env
 .vscode
+package-lock.json
 .DS_Store
 __pycache__
 env/
